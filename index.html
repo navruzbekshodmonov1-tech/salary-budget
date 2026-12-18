@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Главная — Личный бюджет</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 10 A22 22 0 0 0 11.2 39 L32 32 Z" fill="#00D42F" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M11.2 39 A22 22 0 0 0 32 54 L32 32 Z" fill="#E60049" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M32 54 A22 22 0 0 0 54 32 L32 32 Z" fill="#FFD646" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="35" y="19" width="5.5" height="11" rx="1" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="43" y="14" width="5.5" height="16" rx="1" fill="#E60049" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="51" y="19" width="5.5" height="11" rx="1" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.6"/>
+          <polyline points="37.7,14 45.7,8 53.7,14" fill="none" stroke="#2D2D2D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="37.7" cy="14" r="2.6" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="45.7" cy="8" r="2.6" fill="#E60049" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="53.7" cy="14" r="2.6" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.2"/>
+        </svg>
+        <div class="header-title">
+          <h1>Личный бюджет</h1>
+          <p class="subtitle">Контроль доходов и расходов</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label class="currency-picker" title="Выбор валюты">
+          <span>Валюта:</span>
+          <select id="currency-select" aria-label="Валюта">
+            <option value="RUB">₽ (RUB)</option>
+            <option value="USD">$ (USD)</option>
+            <option value="EUR">€ (EUR)</option>
+            <option value="KZT">₸ (KZT)</option>
+          </select>
+        </label>
+        <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm">Экспорт CSV</button>
+        <button type="button" id="export-json-btn" class="btn btn-secondary btn-sm">Экспорт JSON</button>
+        <label class="btn btn-secondary btn-sm file-upload-label">
+          Импорт JSON
+          <input type="file" id="import-json-input" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <nav class="app-nav" aria-label="Разделы">
+      <a href="index.html" class="nav-link active" aria-current="page">Главная</a>
+      <a href="transactions.html" class="nav-link">Транзакции</a>
+      <a href="analytics.html" class="nav-link">Аналитика</a>
+    </nav>
+
+    <!-- Сводка за текущий месяц -->
+    <section class="summary-grid" aria-label="Финансовая сводка">
+      <article class="summary-card card-balance">
+        <span class="summary-label">Баланс</span>
+        <strong id="total-balance" class="summary-value">0 ₽</strong>
+        <span id="summary-period-label" class="summary-hint">Текущий месяц</span>
+      </article>
+      <article class="summary-card card-income">
+        <span class="summary-label">Доходы</span>
+        <strong id="total-income" class="summary-value income-text">+0 ₽</strong>
+        <span id="income-count" class="summary-hint">0 операций</span>
+      </article>
+      <article class="summary-card card-expense">
+        <span class="summary-label">Расходы</span>
+        <strong id="total-expense" class="summary-value expense-text">−0 ₽</strong>
+        <span id="expense-count" class="summary-hint">0 операций</span>
+      </article>
+    </section>
+
+    <main class="main-layout">
+      <!-- Левая колонка: форма добавления/редактирования -->
+      <div class="left-column">
+        <section class="panel" aria-labelledby="form-heading">
+          <div class="panel-header">
+            <h2 id="form-heading">Новая операция</h2>
+            <button type="button" id="cancel-edit-btn" class="btn-link hidden">Отменить редактирование</button>
+          </div>
+
+          <form id="transaction-form" novalidate>
+            <input type="hidden" id="editing-id" value="" />
+
+            <div class="type-toggle" role="radiogroup" aria-label="Тип операции">
+              <label class="type-option">
+                <input type="radio" name="type" value="expense" checked />
+                <span class="type-pill expense-pill">Расход</span>
+              </label>
+              <label class="type-option">
+                <input type="radio" name="type" value="income" />
+                <span class="type-pill income-pill">Доход</span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amount-input">Сумма *</label>
+                <input
+                  type="number"
+                  id="amount-input"
+                  name="amount"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="date-input">Дата *</label>
+                <input type="date" id="date-input" name="date" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="category-select">Категория *</label>
+              <select id="category-select" name="category" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="note-input">Комментарий</label>
+              <input
+                type="text"
+                id="note-input"
+                name="note"
+                maxlength="120"
+                placeholder="Например: Продукты на неделю, Аванс..."
+              />
+            </div>
+
+            <p id="form-error" class="form-error hidden" role="alert"></p>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-full">
+              Добавить операцию
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Правая колонка: последние операции -->
+      <div class="right-column">
+        <section class="panel" aria-labelledby="recent-heading">
+          <div class="panel-header">
+            <h2 id="recent-heading">Последние операции</h2>
+            <a href="transactions.html" class="btn-link">Все транзакции →</a>
+          </div>
+
+          <div id="recent-transactions-list" class="transactions-list" aria-live="polite">
+            <p class="empty-state">Операций пока нет. Добавьте первую запись слева.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

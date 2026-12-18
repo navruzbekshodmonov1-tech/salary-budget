@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Аналитика — Личный бюджет</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 10 A22 22 0 0 0 11.2 39 L32 32 Z" fill="#00D42F" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M11.2 39 A22 22 0 0 0 32 54 L32 32 Z" fill="#E60049" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M32 54 A22 22 0 0 0 54 32 L32 32 Z" fill="#FFD646" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="35" y="19" width="5.5" height="11" rx="1" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="43" y="14" width="5.5" height="16" rx="1" fill="#E60049" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="51" y="19" width="5.5" height="11" rx="1" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.6"/>
+          <polyline points="37.7,14 45.7,8 53.7,14" fill="none" stroke="#2D2D2D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="37.7" cy="14" r="2.6" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="45.7" cy="8" r="2.6" fill="#E60049" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="53.7" cy="14" r="2.6" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.2"/>
+        </svg>
+        <div class="header-title">
+          <h1>Личный бюджет</h1>
+          <p class="subtitle">Контроль доходов и расходов</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label class="currency-picker" title="Выбор валюты">
+          <span>Валюта:</span>
+          <select id="currency-select" aria-label="Валюта">
+            <option value="RUB">₽ (RUB)</option>
+            <option value="USD">$ (USD)</option>
+            <option value="EUR">€ (EUR)</option>
+            <option value="KZT">₸ (KZT)</option>
+          </select>
+        </label>
+        <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm">Экспорт CSV</button>
+        <button type="button" id="export-json-btn" class="btn btn-secondary btn-sm">Экспорт JSON</button>
+        <label class="btn btn-secondary btn-sm file-upload-label">
+          Импорт JSON
+          <input type="file" id="import-json-input" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <nav class="app-nav" aria-label="Разделы">
+      <a href="index.html" class="nav-link">Главная</a>
+      <a href="transactions.html" class="nav-link">Транзакции</a>
+      <a href="analytics.html" class="nav-link active" aria-current="page">Аналитика</a>
+    </nav>
+
+    <div class="period-toolbar">
+      <label for="analytics-period" class="period-toolbar-label">Период аналитики</label>
+      <select id="analytics-period">
+        <option value="all">За всё время</option>
+      </select>
+    </div>
+
+    <!-- Сводка за выбранный период -->
+    <section class="summary-grid" aria-label="Финансовая сводка">
+      <article class="summary-card card-balance">
+        <span class="summary-label">Баланс</span>
+        <strong id="total-balance" class="summary-value">0 ₽</strong>
+        <span id="summary-period-label" class="summary-hint">За выбранный период</span>
+      </article>
+      <article class="summary-card card-income">
+        <span class="summary-label">Доходы</span>
+        <strong id="total-income" class="summary-value income-text">+0 ₽</strong>
+        <span id="income-count" class="summary-hint">0 операций</span>
+      </article>
+      <article class="summary-card card-expense">
+        <span class="summary-label">Расходы</span>
+        <strong id="total-expense" class="summary-value expense-text">−0 ₽</strong>
+        <span id="expense-count" class="summary-hint">0 операций</span>
+      </article>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="visual-chart-heading">
+      <div class="panel-header">
+        <h2 id="visual-chart-heading">Визуальная статистика</h2>
+      </div>
+      <div id="visual-chart-container" class="visual-chart-wrap">
+        <p class="empty-state">Нет данных за выбранный период</p>
+      </div>
+    </section>
+
+    <main class="analytics-grid">
+      <section class="panel" aria-labelledby="analytics-heading">
+        <div class="panel-header">
+          <h2 id="analytics-heading">Структура по категориям</h2>
+          <div class="mini-tabs" role="tablist" aria-label="Тип аналитики">
+            <button type="button" class="mini-tab active" data-analytics-type="expense">Расходы</button>
+            <button type="button" class="mini-tab" data-analytics-type="income">Доходы</button>
+          </div>
+        </div>
+        <div id="category-breakdown" class="breakdown-list">
+          <p class="empty-state">Нет данных за выбранный период</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="metrics-heading">
+        <div class="panel-header">
+          <h2 id="metrics-heading">Ключевые показатели</h2>
+        </div>
+        <div id="analytics-metrics" class="stats-list">
+          <p class="empty-state">Нет данных за выбранный период</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="analytics.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Транзакции — Личный бюджет</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 10 A22 22 0 0 0 11.2 39 L32 32 Z" fill="#00D42F" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M11.2 39 A22 22 0 0 0 32 54 L32 32 Z" fill="#E60049" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M32 54 A22 22 0 0 0 54 32 L32 32 Z" fill="#FFD646" stroke="#2D2D2D" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="35" y="19" width="5.5" height="11" rx="1" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="43" y="14" width="5.5" height="16" rx="1" fill="#E60049" stroke="#2D2D2D" stroke-width="2.6"/>
+          <rect x="51" y="19" width="5.5" height="11" rx="1" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.6"/>
+          <polyline points="37.7,14 45.7,8 53.7,14" fill="none" stroke="#2D2D2D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="37.7" cy="14" r="2.6" fill="#FFD646" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="45.7" cy="8" r="2.6" fill="#E60049" stroke="#2D2D2D" stroke-width="2.2"/>
+          <circle cx="53.7" cy="14" r="2.6" fill="#00D42F" stroke="#2D2D2D" stroke-width="2.2"/>
+        </svg>
+        <div class="header-title">
+          <h1>Личный бюджет</h1>
+          <p class="subtitle">Контроль доходов и расходов</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label class="currency-picker" title="Выбор валюты">
+          <span>Валюта:</span>
+          <select id="currency-select" aria-label="Валюта">
+            <option value="RUB">₽ (RUB)</option>
+            <option value="USD">$ (USD)</option>
+            <option value="EUR">€ (EUR)</option>
+            <option value="KZT">₸ (KZT)</option>
+          </select>
+        </label>
+        <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm">Экспорт CSV</button>
+        <button type="button" id="export-json-btn" class="btn btn-secondary btn-sm">Экспорт JSON</button>
+        <label class="btn btn-secondary btn-sm file-upload-label">
+          Импорт JSON
+          <input type="file" id="import-json-input" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <nav class="app-nav" aria-label="Разделы">
+      <a href="index.html" class="nav-link">Главная</a>
+      <a href="transactions.html" class="nav-link active" aria-current="page">Транзакции</a>
+      <a href="analytics.html" class="nav-link">Аналитика</a>
+    </nav>
+
+    <main class="page-stack">
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="panel-header">
+          <h2 id="history-heading">История операций</h2>
+          <div class="panel-actions">
+            <button type="button" id="reset-filters-btn" class="btn-link">Сбросить фильтры</button>
+            <button type="button" id="clear-all-btn" class="btn-link danger-link">Очистить всё</button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="filter-period">Период</label>
+            <select id="filter-period">
+              <option value="all">За всё время</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-type">Тип</label>
+            <select id="filter-type">
+              <option value="all">Все</option>
+              <option value="expense">Только расходы</option>
+              <option value="income">Только доходы</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-category">Категория</label>
+            <select id="filter-category">
+              <option value="all">Все категории</option>
+            </select>
+          </div>
+
+          <div class="filter-group filter-search">
+            <label for="filter-search">Поиск</label>
+            <input
+              type="search"
+              id="filter-search"
+              placeholder="Поиск по комментарию..."
+            />
+          </div>
+        </div>
+
+        <p id="filtered-summary" class="summary-hint" style="margin-bottom: 12px;"></p>
+
+        <div id="transactions-list" class="transactions-list" aria-live="polite">
+          <p class="empty-state">Операций пока нет. Добавьте первую запись на главной странице.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Модальное окно редактирования -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal-dialog">
+      <div class="panel-header">
+        <h2 id="modal-heading">Редактировать операцию</h2>
+        <button type="button" id="close-modal-btn" class="btn-link">Закрыть</button>
+      </div>
+
+      <form id="edit-transaction-form" novalidate>
+        <input type="hidden" id="edit-id" value="" />
+
+        <div class="type-toggle" role="radiogroup" aria-label="Тип операции">
+          <label class="type-option">
+            <input type="radio" name="edit-type" value="expense" checked />
+            <span class="type-pill expense-pill">Расход</span>
+          </label>
+          <label class="type-option">
+            <input type="radio" name="edit-type" value="income" />
+            <span class="type-pill income-pill">Доход</span>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-amount-input">Сумма *</label>
+            <input
+              type="number"
+              id="edit-amount-input"
+              min="0.01"
+              step="0.01"
+              placeholder="0.00"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="edit-date-input">Дата *</label>
+            <input type="date" id="edit-date-input" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-category-select">Категория *</label>
+          <select id="edit-category-select" required></select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-note-input">Комментарий</label>
+          <input
+            type="text"
+            id="edit-note-input"
+            maxlength="120"
+            placeholder="Комментарий..."
+          />
+        </div>
+
+        <p id="edit-form-error" class="form-error hidden" role="alert"></p>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-modal-btn" class="btn btn-secondary">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="transactions.js"></script>
+</body>
+</html>
